@@ -1,0 +1,15 @@
+# clasp deployment-specific config (script ID belongs to one Google account)
+.clasp.json
+.clasprc.json
+
+# Node (in case clasp or other tooling is installed locally)
+node_modules/
+
+# Claude Code session state
+.claude/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
