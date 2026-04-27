@@ -1,0 +1,33 @@
+# clasp ignore patterns. Copy to repo root as `.claspignore` if you want
+# explicit control over what gets pushed.
+#
+# clasp's defaults already exclude everything except *.gs, *.html, and
+# appsscript.json — so this file is optional. It's included for clarity
+# and to future-proof the repo (e.g. against accidentally pushing a *.test.gs).
+
+# Repo metadata
+.git/**
+.github/**
+.claude/**
+.gitignore
+
+# Documentation and project text
+docs/**
+tools/**
+**/*.md
+LICENSE.txt
+
+# Node tooling (in case you ever add a build step)
+node_modules/**
+package.json
+package-lock.json
+
+# clasp's own config (never push these into the script)
+.clasp.json
+.clasprc.json
+.claspignore
+
+# Editor / OS noise
+.vscode/**
+.DS_Store
+Thumbs.db
