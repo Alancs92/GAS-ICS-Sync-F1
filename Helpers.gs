@@ -158,7 +158,7 @@ function fetchSourceCalendars(sourceCalendarURLs){
             }
             Logger.log("[WARNING] Microsoft is incorrectly formatting ics/ical at: " + url)
           }
-          result.push([urlContent[0], colorId]);
+          result.push([normalizeIcsTimezones(urlContent[0]), colorId]);
           return;
         }
         else{ //Throw here to make callWithBackoff run again
@@ -1004,6 +1004,44 @@ function processTasks(responses){
     Logger.log("Done removing tasks");
   }
   //----------------------------------------------------------------
+}
+
+/**
+ * Rewrites Windows-style TZIDs (e.g. "AUS Eastern Standard Time") to their
+ * IANA equivalents (e.g. "Australia/Sydney") in raw ICS text, before parsing.
+ *
+ * Why: Outlook 365 publishes ICS feeds using Windows TZ names. Google Calendar
+ * requires IANA names — when DTSTART/DTEND carry a Windows TZID, Google
+ * silently treats the event as UTC, so wall-clock times display as UTC+0 in
+ * Google Calendar (and downstream clients like Notion Calendar). The
+ * post-parse validateTimeZone() catches this when building the Calendar.Event,
+ * but doing it here additionally normalises VTIMEZONE blocks so ICAL.js
+ * registers them under their IANA name in TimezoneService.
+ *
+ * Reuses the tzidreplace map from tzid.gs as the single source of truth.
+ *
+ * @param {string} icsText - Raw ICS text (one VCALENDAR block).
+ * @return {string} ICS text with Windows TZIDs replaced by IANA TZIDs.
+ */
+function normalizeIcsTimezones(icsText){
+  // Sort longest-first as a defensive measure against substring overlap
+  // (e.g. ensure "AUS Central Standard Time" is processed before
+  // "Central Standard Time"). The "TZID:" / "TZID=" prefix already prevents
+  // most collisions, but ordering is cheap insurance.
+  var entries = Object.keys(tzidreplace)
+    .sort(function(a, b){ return b.length - a.length; });
+
+  for (var i = 0; i < entries.length; i++){
+    var win = entries[i];
+    var iana = tzidreplace[win];
+    if (win === iana) continue;
+    // split/join is used instead of replaceAll for older runtime safety; the
+    // search strings are literal (no regex), so no escaping is needed even
+    // for keys with parens like "Pacific Standard Time (Mexico)".
+    icsText = icsText.split('TZID:' + win).join('TZID:' + iana);
+    icsText = icsText.split('TZID=' + win).join('TZID=' + iana);
+  }
+  return icsText;
 }
 
 /**
